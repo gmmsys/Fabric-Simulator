@@ -10,6 +10,8 @@ window.fabricText=(()=>{
   outfit:['水着　リヴィエラ','Riviera swimsuit','리비에라 수영복'],
   body:['PC版　／　All_L・Breasts_LLL ともに最大','PC model  /  All_L and Breasts_LLL at maximum','PC 모델  /  All_L 및 Breasts_LLL 최댓값'],
   panel:['試着室の設定','Fitting room controls','피팅룸 설정'],
+  modelColor:['素体の色','Model color','모델 색상'],
+  skinTone:['肌色','Skin tone','피부색'],blueGray:['青灰色','Blue-gray','청회색'],
   paneOpen:['操作パネルを開く','Open control panel','설정 패널 열기'],paneClose:['操作パネルを閉じる','Close control panel','설정 패널 닫기'],
   credits:['クレジット','Credits','제작 정보'],madeBy:['制作','Created by','제작'],
   oss:['使用しているオープンソース','Open-source software','오픈 소스 소프트웨어'],

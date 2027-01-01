@@ -15,6 +15,7 @@
 3. 途中で離してしまったら、同じ紐をもう一度引いてください。「お手本を見る」で動きを確認でき、お手本の途中でそのまま紐先をつかむこともできます。自由に遊びたいときは「案内を終了」を押します。
 4. パネルの境目にある矢印を押すと、パネルを閉じて画面を広げられます。詳しい操作は「操作説明」で確認できます。
 5. パネルの上部か「操作説明」で、表示言語を「日本語」「English」「한국어」から選べます。
+6. 「素体の色」で、肌色と青灰色を切り替えられます。「元に戻す」を押しても色は変わりません。ページを開き直すと肌色に戻ります。
 
 | 操作 | スマートフォン | PC |
 | --- | --- | --- |
@@ -55,6 +56,7 @@ Pull a ribbon and watch how the fabric shifts while one end is still tied. Relea
 - Let go early to retry the same knot. Choose **Watch the pull** for an example, or grab the moving tip at any time. Select **End tutorial** to leave the guide.
 - On a phone, use one finger to rotate, pinch to zoom and move two fingers together to pan. With a mouse, left-drag to rotate, scroll to zoom and right-drag to pan.
 - Choose Japanese (日本語), English or Korean (한국어) at the top of the panel or in **Controls**.
+- Under **Model color**, choose **Skin tone** or **Blue-gray**. **Reset outfit** keeps your choice. Reloading the page restores **Skin tone**.
 - To run offline, extract the ZIP or clone this repository, keep the folders together and open **`index.html`** in a current browser with WebGL 2 and `DecompressionStream`. No build step or server is required.
 
 ## Web demo and source version

@@ -107,14 +107,20 @@ async function fitModel(v,native){
  const contactShade=attr(new Float32Array(geom.attributes.position.count),1);
  geom.setAttribute('contactShade',contactShade);
  geom.setIndex(Array.from(decodeTyped(native.f,Uint16Array)));
- const pc=new T.Mesh(geom,new T.MeshStandardMaterial({color:0xb6c7ce,roughness:.76,side:2}));
+ const pc=new T.Mesh(geom,new T.MeshStandardMaterial({roughness:.76,side:2}));
+ // Use the material's linear RGB uniform so a color change leaves the fit and lighting intact.
+ function setTone(tone){
+  if(tone==='blueGray')pc.material.color.setRGB(.62,.73,.76);
+  else pc.material.color.setRGB(1,.67,.52);
+ }
+ setTone('skin');
  pc.name='Fitting mannequin';pc.frustumCulled=false;
  pc.material.onBeforeCompile=s=>{
  s.vertexShader='attribute float contactShade;varying float occlusionFit;\n'+s.vertexShader.replace('#include <begin_vertex>','occlusionFit=contactShade;\n#include <begin_vertex>');
  s.fragmentShader='varying float occlusionFit;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
  vec3 N=normalize(normal);
  float light=0.46+0.40*max(0.,dot(N,normalize(vec3(-.46,.61,.72))))+.12*N.z;
- outgoingLight=vec3(.62,.73,.76)*light*(1.-occlusionFit);
+ outgoingLight=diffuseColor.rgb*light*(1.-occlusionFit);
  #include <opaque_fragment>`)};
  v.root.add(pc);v.root.updateMatrixWorld(true);
  const asWorld=(P)=>{
@@ -195,5 +201,5 @@ async function fitModel(v,native){
   if(change){A.needsUpdate=true;B.needsUpdate=true;contactShade.needsUpdate=true;pc.fitRevision++}
  }
  changeLoad();
- return {pc,basePos,baseN,changeLoad,fittedContacts,fitPatterns,rig:native.rig};
+ return {pc,setTone,basePos,baseN,changeLoad,fittedContacts,fitPatterns,rig:native.rig};
 }

@@ -1,5 +1,5 @@
 // MIT © 2027 AiDeNier
-function mountControls(v,{frame,orient}){
+function mountControls(v,{frame,orient},setTone){
  const room=window.tieRoom,locale=window.fabricText,t=locale.text;
  const panel=by('wardrobe'),summary=panel.querySelector('.summary'),desk=by('tieDesk');
  const tabs=by('tieTabs'),back=by('tieBack'),follow=by('tieFollow'),track=by('tieTrack'),copy=by('tieCopy');
@@ -76,7 +76,14 @@ function mountControls(v,{frame,orient}){
  const prefs=make('div','siPrefs','<label><input type="checkbox" id="siIdle" checked autocomplete="off">'+tr('idle')+'<small data-si-text="idleSub"></small></label>');
  prefs.setAttribute('role','group');
  track.replaceChildren(follow);track.insertAdjacentHTML('beforeend',tr('follow'));
- prefs.append(track);
+ const tone=make('div','siTone',
+  '<span id="siToneLabel" data-si-text="modelColor"></span>'+
+  '<label><input type="radio" name="siTone" value="skin" autocomplete="off" checked>'+tr('skinTone')+'</label>'+
+  '<label><input type="radio" name="siTone" value="blueGray" autocomplete="off">'+tr('blueGray')+'</label>');
+ tone.setAttribute('role','radiogroup');
+ tone.setAttribute('aria-labelledby','siToneLabel');
+ tone.onchange=e=>setTone(e.target.value);
+ prefs.append(track,tone);
  summary.append(prefs,make('div','siModel',tr('body')));
  by('siIdle').onchange=e=>window.fabricMotion.pause(!e.target.checked);
  follow.checked=false;
@@ -435,7 +442,7 @@ function mountControls(v,{frame,orient}){
  by('tieOverview').addEventListener('click',clearFocus);by('view').addEventListener('dblclick',clearFocus);
  window.addEventListener('keydown',e=>{
   if(guide.open||credits.open){e.stopImmediatePropagation();return}
-  if(['ArrowRight','ArrowLeft'].includes(e.key)){e.stopImmediatePropagation();e.preventDefault()}
+  if(['ArrowRight','ArrowLeft'].includes(e.key)&&e.target.name!=='siTone'){e.stopImmediatePropagation();e.preventDefault()}
   if(!e.altKey&&!e.metaKey&&!e.ctrlKey&&/^[0-5]$/.test(e.key)&&!/SELECT|INPUT|TEXTAREA/.test(e.target.tagName))clearFocus()
  },true);
  window.siRoomUI={
