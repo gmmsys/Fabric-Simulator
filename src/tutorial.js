@@ -57,7 +57,7 @@ function mountControls(v,{frame,orient}){
  salon.classList.toggle('si-touch-mode',locale.touch);
  const tip=studio.querySelector('.canvas-tip');
  tip.innerHTML=[['left','turnTip'],['wheel','scaleTip'],['right','panTip']].map(([g,k])=>'<span>'+mouse(g)+tr(k)+'</span>').join('');
- const languages='<div class="si-langs" role="group"><button type="button" data-lang="ja" lang="ja">日本語</button><button type="button" data-lang="en" lang="en">English</button></div>';
+ const languages='<div class="si-langs" role="group"><button type="button" data-lang="ja" lang="ja">日本語</button><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="ko" lang="ko">한국어</button></div>';
  summary.append(desk);
  const header=make('div','switchPC',
   '<div class="si-brand"><small>'+svg('bow')+'Fabric Simulator</small>'+languages+'</div>'+
