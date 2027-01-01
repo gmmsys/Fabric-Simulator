@@ -1,5 +1,5 @@
 // MIT © 2027 AiDeNier
-function mountControls(v,{frame,orient},setTone){
+function mountControls(v,{frame,orient},{tones,setTone}){
  const room=window.tieRoom,locale=window.fabricText,t=locale.text;
  const panel=by('wardrobe'),summary=panel.querySelector('.summary'),desk=by('tieDesk');
  const tabs=by('tieTabs'),back=by('tieBack'),follow=by('tieFollow'),track=by('tieTrack'),copy=by('tieCopy');
@@ -76,13 +76,25 @@ function mountControls(v,{frame,orient},setTone){
  const prefs=make('div','siPrefs','<label><input type="checkbox" id="siIdle" checked autocomplete="off">'+tr('idle')+'<small data-si-text="idleSub"></small></label>');
  prefs.setAttribute('role','group');
  track.replaceChildren(follow);track.insertAdjacentHTML('beforeend',tr('follow'));
- const tone=make('div','siTone',
-  '<span id="siToneLabel" data-si-text="modelColor"></span>'+
-  '<label><input type="radio" name="siTone" value="skin" autocomplete="off" checked>'+tr('skinTone')+'</label>'+
-  '<label><input type="radio" name="siTone" value="blueGray" autocomplete="off">'+tr('blueGray')+'</label>');
+ const tone=make('div','siTone','<div><span id="siToneLabel" data-si-text="skinTone"></span><span id="siToneName" aria-hidden="true"></span></div>');
  tone.setAttribute('role','radiogroup');
  tone.setAttribute('aria-labelledby','siToneLabel');
- tone.onchange=e=>setTone(e.target.value);
+ for(const [name,color] of Object.entries(tones)){
+  const option=document.createElement('label'),input=document.createElement('input');
+  input.type='radio';input.name='siTone';input.value=name;input.autocomplete='off';
+  input.checked=name==='toneLight';
+  input.style.setProperty('--swatch','#'+color.getHexString());
+  input.style.setProperty('--tick',color.g<.2?'#fff':'#39272f');
+  option.append(input);tone.append(option)
+ }
+ function labelTones(){
+  for(const input of tone.querySelectorAll('input')){
+   const name=t(input.value);
+   input.parentElement.title=name;input.setAttribute('aria-label',name);
+   if(input.checked)set(by('siToneName'),name)
+  }
+ }
+ tone.onchange=e=>{setTone(e.target.value);labelTones()};
  prefs.append(track,tone);
  summary.append(prefs,make('div','siModel',tr('body')));
  by('siIdle').onchange=e=>window.fabricMotion.pause(!e.target.checked);
@@ -275,6 +287,7 @@ function mountControls(v,{frame,orient},setTone){
  function chooseLanguage(lang,save=true){
   locale.choose(lang,save);
   for(const el of salon.querySelectorAll('[data-si-text]'))set(el,t(el.dataset.siText));
+  labelTones();
   for(const group of salon.querySelectorAll('.si-langs')){
    aria(group,'language');
    for(const b of group.children)b.setAttribute('aria-pressed',String(b.dataset.lang===lang))

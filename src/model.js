@@ -108,12 +108,18 @@ async function fitModel(v,native){
  geom.setAttribute('contactShade',contactShade);
  geom.setIndex(Array.from(decodeTyped(native.f,Uint16Array)));
  const pc=new T.Mesh(geom,new T.MeshStandardMaterial({roughness:.76,side:2}));
- // Use the material's linear RGB uniform so a color change leaves the fit and lighting intact.
- function setTone(tone){
-  if(tone==='blueGray')pc.material.color.setRGB(.62,.73,.76);
-  else pc.material.color.setRGB(1,.67,.52);
- }
- setTone('skin');
+ // The five names follow Unicode emoji modifiers. These linear RGB values are specific to this lighting.
+ const tint=(r,g,b)=>pc.material.color.clone().setRGB(r,g,b);
+ const tones={
+  toneLight:tint(1,.67,.52),
+  toneMediumLight:tint(.82,.46,.28),
+  toneMedium:tint(.56,.255,.13),
+  toneMediumDark:tint(.305,.115,.060),
+  toneDark:tint(.116,.043,.026),
+  blueGray:tint(.62,.73,.76)
+ };
+ function setTone(name){pc.material.color.copy(tones[name])}
+ setTone('toneLight');
  pc.name='Fitting mannequin';pc.frustumCulled=false;
  pc.material.onBeforeCompile=s=>{
  s.vertexShader='attribute float contactShade;varying float occlusionFit;\n'+s.vertexShader.replace('#include <begin_vertex>','occlusionFit=contactShade;\n#include <begin_vertex>');
@@ -201,5 +207,5 @@ async function fitModel(v,native){
   if(change){A.needsUpdate=true;B.needsUpdate=true;contactShade.needsUpdate=true;pc.fitRevision++}
  }
  changeLoad();
- return {pc,setTone,basePos,baseN,changeLoad,fittedContacts,fitPatterns,rig:native.rig};
+ return {pc,tones,setTone,basePos,baseN,changeLoad,fittedContacts,fitPatterns,rig:native.rig};
 }
