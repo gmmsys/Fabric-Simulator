@@ -27,7 +27,7 @@ async function startFitting(){
   window.salonApp=cameraControls(v);
   window.fabricMotion=makeFabricMotion(v,model,coefficients);
   window.tieRoom=tieWorkshop(v,fittings,cage,model);
-  mountControls(v,window.salonApp);
+  mountControls(v,window.salonApp,model.setTone);
   const app={viewer:v,body:model.pc};
   window.fabricSimulator=app;
   by('loading').hidden=true;
