@@ -13,7 +13,8 @@
 1. 「チュートリアル」を押すと、すべての紐が元に戻り、首の後ろから案内が始まります。
 2. 光っている丸を矢印の方向に引きます。100%まで引いて紐がほどけると、次の結び目に自動で移ります（首の後ろ、背中、右腰、左腰の順です）。落ちた布に光が当たったら、矢印の先にある「元に戻す」を押すと正面の全身表示に戻ります。落ちた布を近くで見たいときは「足元」を押してください。
 3. 途中で離してしまったら、同じ紐をもう一度引いてください。「お手本を見る」で動きを確認でき、お手本の途中でそのまま紐先をつかむこともできます。自由に遊びたいときは「案内を終了」を押します。
-4. パネルの境目にある矢印を押すと、パネルを閉じて画面を広げられます。詳しい操作は「操作説明」で確認でき、表示言語は「日本語」「English」ボタンで切り替えられます。
+4. パネルの境目にある矢印を押すと、パネルを閉じて画面を広げられます。詳しい操作は「操作説明」で確認できます。
+5. パネルの上部か「操作説明」で、表示言語を「日本語」「English」「한국어」から選べます。
 
 | 操作 | スマートフォン | PC |
 | --- | --- | --- |
@@ -53,6 +54,7 @@ Pull a ribbon and watch how the fabric shifts while one end is still tied. Relea
 - Start **Tutorial** to retie all four knots. Drag a lit dot along the arrow until the knot comes undone at 100%. The spotlight moves from the neck to the back and then to the right and left hips. When the light falls on the fabric, follow the arrow to **Reset outfit** to return to the full front view. **Feet** gives you an optional close-up.
 - Let go early to retry the same knot. Choose **Watch the pull** for an example, or grab the moving tip at any time. Select **End tutorial** to leave the guide.
 - On a phone, use one finger to rotate, pinch to zoom and move two fingers together to pan. With a mouse, left-drag to rotate, scroll to zoom and right-drag to pan.
+- Choose Japanese (日本語), English or Korean (한국어) at the top of the panel or in **Controls**.
 - To run offline, extract the ZIP or clone this repository, keep the folders together and open **`index.html`** in a current browser with WebGL 2 and `DecompressionStream`. No build step or server is required.
 
 ## Web demo and source version
@@ -69,7 +71,7 @@ The `main` branch and its ZIP simulate the entire fall in real time. You can cha
 | [src/viewer.js](src/viewer.js) · [src/start.js](src/start.js) | Camera controls, local loading and render loop |
 | [src/model.js](src/model.js) · [src/motion.js](src/motion.js) | Contact, breathing, idle pose and secondary motion |
 | [src/knots.js](src/knots.js) · [src/cloth.js](src/cloth.js) | Anchor points, grip, release, collisions and settling |
-| [src/tutorial.js](src/tutorial.js) · [src/locale.js](src/locale.js) | Guided steps, touch and mouse controls, Japanese and English text |
+| [src/tutorial.js](src/tutorial.js) · [src/locale.js](src/locale.js) | Guided steps, touch and mouse controls, Japanese, English and Korean text |
 | [assets](assets) | Fitted mannequin, garment, physics and motion data. Each script contains gzip-compressed JSON in Base64. |
 | [vendor](vendor) | Three.js r188 and OrbitControls, bundled locally |
 

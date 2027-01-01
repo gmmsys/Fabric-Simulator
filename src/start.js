@@ -14,7 +14,7 @@ function failed(error){
   const label=document.getElementById('siLoading'),retry=document.getElementById('retry');
   document.getElementById('loading').hidden=false;
   label.textContent=window.fabricText?.text('loadError')||'Please extract the complete folder and reload.';
-  retry.textContent=document.documentElement.lang==='ja'?'再読み込み':'Reload';
+  retry.textContent=window.fabricText?.text('reload')||'Reload';
   retry.hidden=false;
   retry.onclick=()=>location.reload();
 }
