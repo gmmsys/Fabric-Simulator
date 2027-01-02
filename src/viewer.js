@@ -85,7 +85,7 @@ function makeViewer(){
     elapsed+=delta;
     window.fitTick?.(elapsed,delta);
   }
-  function draw(){renderer.render(scene,camera)}
+  function draw(){if(!S.native?.draw())renderer.render(scene,camera)}
   orbit.addEventListener('start',()=>{flight=null});
   new ResizeObserver(reshape).observe(stage);
   reshape();place('all',0,0,true);

@@ -19,6 +19,16 @@ function failed(error){
   retry.onclick=()=>location.reload();
 }
 
+function loadOptional(name){
+  return new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='src/'+name+'.js';
+    script.onload=resolve;
+    script.onerror=()=>reject(Error('Missing '+name));
+    document.head.append(script)
+  })
+}
+
 async function startFitting(){
   const v=makeViewer();
   const [body,top,bottom,cage,coefficients]=await Promise.all(['body','top','bottom','panels','motion'].map(readAsset));
@@ -28,6 +38,17 @@ async function startFitting(){
   window.fabricMotion=makeFabricMotion(v,model,coefficients);
   window.tieRoom=tieWorkshop(v,fittings,cage,model);
   mountControls(v,window.salonApp,model);
+  const flags=new URLSearchParams(location.search);
+  if(flags.has('webgpu')&&navigator.gpu){
+    try{
+      const adapter=await navigator.gpu.requestAdapter();
+      if(adapter&&!adapter.info?.isFallbackAdapter){
+        await loadOptional('native');
+        const device=await adapter.requestDevice();
+        v.S.native=await nativeRoom(v,device,model.pc);
+      }
+    }catch(error){console.warn('Using WebGL',error)}
+  }
   const app={viewer:v,body:model.pc};
   window.fabricSimulator=app;
   by('loading').hidden=true;
