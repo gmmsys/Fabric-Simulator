@@ -19,6 +19,16 @@ function failed(error){
   retry.onclick=()=>location.reload();
 }
 
+function loadOptional(name){
+  return new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='src/'+name+'.js';
+    script.onload=resolve;
+    script.onerror=()=>reject(Error('Missing '+name));
+    document.head.append(script)
+  })
+}
+
 async function startFitting(){
   const v=makeViewer();
   const [body,top,bottom,cage,coefficients]=await Promise.all(['body','top','bottom','panels','motion'].map(readAsset));
@@ -28,6 +38,26 @@ async function startFitting(){
   window.fabricMotion=makeFabricMotion(v,model,coefficients);
   window.tieRoom=tieWorkshop(v,fittings,cage,model);
   mountControls(v,window.salonApp,model);
+  const flags=new URLSearchParams(location.search);
+  const renderGPU=flags.has('webgpu')||flags.has('studio');
+  if((renderGPU||flags.has('gpuContacts'))&&navigator.gpu){
+    try{
+      const adapter=await navigator.gpu.requestAdapter();
+      if(adapter&&!adapter.info?.isFallbackAdapter){
+        const device=await adapter.requestDevice();
+        if(flags.has('gpuContacts')){
+          try{
+            await loadOptional('contacts');
+            v.S.contacts=await contactSolver(device)
+          }catch(error){console.warn('Using CPU contacts',error)}
+        }
+        if(renderGPU){
+          await Promise.all(['native','studio'].map(loadOptional));
+          v.S.native=await nativeRoom(v,device,model.pc)
+        }
+      }
+    }catch(error){console.warn('Using WebGL',error)}
+  }
   const app={viewer:v,body:model.pc};
   window.fabricSimulator=app;
   by('loading').hidden=true;

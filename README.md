@@ -85,6 +85,23 @@ The live solver advances the fabric and cords in 1/120 s steps. The vertex shade
 
 The optional WebAssembly SIMD routine in `src/cloth.js` applies the current cloth transforms. The Rust source and rebuild command are next to the embedded bytes. Browsers that cannot run the module use the JavaScript implementation. No compiler is required to play. The cloth solver releases its mapping buffers once the fabric settles.
 
+## Optional WebGPU experiments / WebGPU の試験機能
+
+通常の起動では WebGL と CPU を使用します。対応ブラウザで次の URL を開くと、既存の素体と水着のまま各機能を試せます。設定は保存されません。
+
+The default page keeps WebGL and CPU physics. Append a query to the local page to try a feature for that session.
+
+| URL | Rendering / 描画 | Self-contact and floor friction / 自己衝突と床摩擦 |
+| --- | --- | --- |
+| `index.html?webgpu` | WebGPU | CPU |
+| `index.html?studio` | WebGPU, HDR lighting → SDR | CPU |
+| `index.html?gpuContacts` | WebGL | WebGPU |
+| `index.html?studio&gpuContacts` | WebGPU, HDR lighting → SDR | WebGPU |
+
+GPU の結果を読み戻すため、画面更新が滑らかでも着地に時間がかかる場合があります。非対応の場合は従来の処理に戻ります。
+
+GPU readback can increase time to rest even at high display frame rates. The parallel solver can produce different folds. Body contacts, tension and cords remain on the CPU. Unsupported devices use the original paths. To test with Chrome, Python Playwright and a hardware WebGPU adapter, run `python tests/optional.py`.
+
 ## Privacy and license
 
 ブラウザには表示言語の設定だけを保存します。シミュレーションはすべて端末内で計算しており、アクセス解析やアップロード機能はありません。なお、Web版ではセキュリティのため、GitHub Pages 側でアクセス元の IP アドレスが記録されます（[GitHub Pages の説明](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)）。

@@ -715,7 +715,7 @@ function makeFabricMotion(v,model,coefficients){
  function reset(){inertia.reset();refresh()}
  function pause(off){idle=!off;clock=0;reset();v.draw()}
  refresh();
- return {advance,reset,pause,project,unproject,rig,isArm:(i,j,k)=>arm[i]+arm[j]+arm[k]>1.5,
+ return {skinGPU:skin?.uniforms,clothGPU:clothUniforms,advance,reset,pause,project,unproject,rig,isArm:(i,j,k)=>arm[i]+arm[j]+arm[k]>1.5,
   get idle(){return idle},
   get stats(){return {frames:motions,engine:'NatuPy 0.1.0',samples:inertia.samples,blend:inertia.blend,pose,
    bust:[Array.from(sway[0]),Array.from(sway[1])],seat:[Array.from(sway[2]),Array.from(sway[3])]}}
