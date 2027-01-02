@@ -902,6 +902,8 @@ function tieWorkshop(V,table,cage,model){
    gap2[0]=fx*fx;gap2[2]=(size-fx)*(size-fx);
    gap2[3]=fy*fy;gap2[5]=(size-fy)*(size-fy);
    gap2[6]=fz*fz;gap2[8]=(size-fz)*(size-fz);
+   // No neighbour can improve the centre hit or tie it.
+   if(!mask||best+1.e-7<Math.min(gap2[0],gap2[2],gap2[3],gap2[5],gap2[6],gap2[8]))return id;
    while(mask){
     const bit=31-Math.clz32(mask&-mask);mask&=mask-1;
     if(gap2[6+(bit/9|0)]+gap2[3+(bit/3|0)%3]+gap2[bit%3]>best+1.e-7)continue;
@@ -2284,26 +2286,34 @@ pub unsafe extern "C" fn skin(x: *mut f32, rest: *const f32, fit: *const f32,
     pos[j]-=x*t;pos[j+1]-=y*t;pos[j+2]-=u*t
    }
   }
-  const bins=new Map(),links=new Int32Array(N);
+  // Reuse hash chains. A slot can contain several cells, so compare the
+  // original cell key before applying any correction. Keep insertion order.
+  const heads=new Int32Array(4096),keys=new Float64Array(N),links=new Int32Array(N);
+  function slot(key){return Math.imul(key,0x9e3779b1)>>>20}
   const search=[];for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++)search.push(x+y*512+z*131072);
   function separate(){
-   bins.clear();
+   heads.fill(-1);
    for(let i=0,u=0;i<N;i++,u+=3){
     const x=pos[u],y=pos[u+1],z=pos[u+2];
     const key=Math.floor(x*80)+512*Math.floor(y*80)+131072*Math.floor(z*80);
-    for(let n=0;n<27;n++)for(let j=bins.get(key+search[n]);j!=null&&j>=0;j=links[j]){
-     const v=3*j,dx=x-pos[v],dy=y-pos[v+1],dz=z-pos[v+2];
-     const r2=dx*dx+dy*dy+dz*dz;
-     if(r2>.000128||r2<1.e-12)continue;
-     const rx=rest[u]-rest[v],ry=rest[u+1]-rest[v+1],rz=rest[u+2]-rest[v+2];
-     if(rx*rx+ry*ry+rz*rz<.00070)continue;
-     const r=top&&labels[i]&&labels[j]?.0060:drop?.0084:.0108;
-     if(r2>=r*r)continue;
-     const k=(drop?.43:.36)*(r/Math.sqrt(r2)-1);
-     pos[u]+=dx*k;pos[u+1]+=dy*k;pos[u+2]+=dz*k;
-     pos[v]-=dx*k;pos[v+1]-=dy*k;pos[v+2]-=dz*k
+    for(let n=0;n<27;n++){
+     const cell=key+search[n];
+     for(let j=heads[slot(cell)];j>=0;j=links[j]){
+      if(keys[j]!==cell)continue;
+      const v=3*j,dx=x-pos[v],dy=y-pos[v+1],dz=z-pos[v+2];
+      const r2=dx*dx+dy*dy+dz*dz;
+      if(r2>.000128||r2<1.e-12)continue;
+      const rx=rest[u]-rest[v],ry=rest[u+1]-rest[v+1],rz=rest[u+2]-rest[v+2];
+      if(rx*rx+ry*ry+rz*rz<.00070)continue;
+      const r=top&&labels[i]&&labels[j]?.0060:drop?.0084:.0108;
+      if(r2>=r*r)continue;
+      const k=(drop?.43:.36)*(r/Math.sqrt(r2)-1);
+      pos[u]+=dx*k;pos[u+1]+=dy*k;pos[u+2]+=dz*k;
+      pos[v]-=dx*k;pos[v+1]-=dy*k;pos[v+2]-=dz*k
+     }
     }
-    links[i]=bins.get(key)??-1;bins.set(key,i)
+    const bucket=slot(key);
+    keys[i]=key;links[i]=heads[bucket];heads[bucket]=i
    }
   }
 
