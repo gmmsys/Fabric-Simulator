@@ -149,6 +149,7 @@ fn encode(c:vec3f)->vec3f{
    c*=1.-beneath*(.28+.10*ramp(.006,.032,abs(i.hem.x)*.001));
   }
  }
+ if(u.eye.w>.5){return vec4f(studioLight(i,kind,c),alpha);}
  return vec4f(encode(c),alpha);
 }`;
 
@@ -167,7 +168,7 @@ async function nativeRoom(v,device,pc){
  if(!skin)return;
  const canvas=document.createElement('canvas'),view=by('view'),ctx=canvas.getContext('webgpu');
  if(!ctx)return;
-
+ const hdr=new URLSearchParams(location.search).has("studio");
  const U=GPUTextureUsage,B=GPUBufferUsage,queue=device.queue;
  const format='rgba8unorm',usage=U.RENDER_ATTACHMENT|U.TEXTURE_BINDING|U.COPY_SRC;
  ctx.configure({device,format,usage,alphaMode:'premultiplied'});
@@ -182,7 +183,7 @@ async function nativeRoom(v,device,pc){
   if(data.byteLength)writeIndex(b,data);
   return b
  }
- const sceneModule=device.createShaderModule({code:roomWGSL}),post=device.createShaderModule({code:quadWGSL});
+ const sceneModule=device.createShaderModule({code:roomWGSL+studioLightWGSL}),post=device.createShaderModule({code:quadWGSL+studioPostWGSL});
  for(const module of [sceneModule,post]){
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error');
   if(errors.length)throw Error(errors.map(m=>m.lineNum+' '+m.message).join(' / '))
@@ -193,7 +194,8 @@ async function nativeRoom(v,device,pc){
    color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}}}]},
   primitive:{cullMode},multisample:{count:4},depthStencil:{format:'depth24plus',depthWriteEnabled:true,depthCompare:'less-equal'}
  })));
- const pipelines=await buildPipes(format);
+ const [pipelines,hdrPipes,finish]=await Promise.all([buildPipes(format),buildPipes('rgba16float'),
+  device.createRenderPipelineAsync({layout:'auto',vertex:{module:post,entryPoint:'quad'},fragment:{module:post,entryPoint:'finish',targets:[{format}]}})]);
  const [mip,srgbMip]=await Promise.all(['mip','mip'].map((entryPoint,i)=>device.createRenderPipelineAsync({
   layout:'auto',vertex:{module:post,entryPoint:'quad'},fragment:{module:post,entryPoint,targets:[{format:i===1?'rgba8unorm-srgb':format}]}
  })));
@@ -235,7 +237,18 @@ async function nativeRoom(v,device,pc){
   if(entryPoint==='skinBody'){args[0]=motionState;args[6]=rows}
   return [pipe,group(pipe,args)]
  }));
- const opaquePipes=pipelines.slice(0,1),glassPipes=pipelines.slice(1);
+ const repeat=device.createSampler({addressModeU:'repeat',addressModeV:'repeat',minFilter:'linear',magFilter:'linear',mipmapFilter:'linear'});
+ const studioMaps=makeStudioMaps((data,w,h)=>{
+  const levels=1+Math.floor(Math.log2(Math.max(w,h)));
+  const tex=device.createTexture({size:[w,h],format,usage:usage|U.COPY_DST,mipLevelCount:levels});
+  queue.writeTexture({texture:tex},data,{bytesPerRow:w*4},[w,h]);
+  const cmd=device.createCommandEncoder(),view=i=>tex.createView({baseMipLevel:i,mipLevelCount:1});
+  for(let i=1;i<levels;i++)blit(cmd,mip,view(i-1),view(i));
+  queue.submit([cmd.finish()]);return tex.createView()
+ });
+ const screen=buffer(16,B.UNIFORM),screenData=new Float32Array(4);
+ const sets=[pipelines,hdrPipes].map(p=>[p.slice(0,1),p.slice(1)]);
+ let postGroup,previousDraw=0,frameMs=12;
  function changed(prev,next){
   for(let i=0;i<prev.length;i++)if(prev[i]!==next[i]){prev.set(next);return true}
   return false
@@ -285,12 +298,16 @@ async function nativeRoom(v,device,pc){
   if(!active()){hide();return false}
   const W=view.width,H=view.height;
 
-  const id=[W,H].join("/");
+  const [opaquePipes,glassPipes]=sets[+hdr];
+  const id=[W,H,hdr].join('/');
   if(key!==id){
    key=id;canvas.width=W;canvas.height=H;
    for(const t of res)t.destroy();
-   res=[format,'depth24plus'].map(fmt=>device.createTexture({size:[W,H],format:fmt,sampleCount:4,usage:U.RENDER_ATTACHMENT}));
+   res=[hdr?'rgba16float':format,'depth24plus'].map(fmt=>device.createTexture({
+    size:[W,H],format:fmt,sampleCount:4,usage:U.RENDER_ATTACHMENT|(hdr&&fmt==='depth24plus'?U.TEXTURE_BINDING:0)}));
+   if(hdr)res.push(device.createTexture({size:[W,H],format:'rgba16float',usage}));
    views=res.map(t=>t.createView());
+   postGroup=hdr?group(finish,[views[2],sampler(),views[1],screen]):null;
   }
   const camera=v.camera;
   v.root.updateMatrixWorld();camera.updateMatrixWorld();
@@ -302,7 +319,7 @@ async function nativeRoom(v,device,pc){
   const moved=changed(lastRows,skin.dmRows.value);
   if(moved)queue.writeBuffer(rows,0,lastRows);
   state.set(camera.projectionMatrix.elements);state.set(camera.matrixWorldInverse.elements,16);
-  camera.position.toArray(state,48);
+  camera.position.toArray(state,48);state[51]=+hdr;
   pc.material.color.toArray(state,56);
   state.set(uniforms.dmBreath.value,68);
   for(let i=0;i<4;i++)state.set(uniforms.dmSoft.value.subarray(i*3,i*3+3),72+i*4);
@@ -316,8 +333,8 @@ async function nativeRoom(v,device,pc){
    }
    compute.end()
   }
-  const pass=cmd.beginRenderPass({colorAttachments:[{view:views[0],resolveTarget:output.createView(),loadOp:'clear',storeOp:'discard'}],
-   depthStencilAttachment:{view:views[1],depthLoadOp:'clear',depthStoreOp:'discard',depthClearValue:1}});
+  const pass=cmd.beginRenderPass({colorAttachments:[{view:views[0],resolveTarget:hdr?views[2]:output.createView(),loadOp:'clear',storeOp:'discard'}],
+   depthStencilAttachment:{view:views[1],depthLoadOp:'clear',depthStoreOp:hdr?'store':'discard',depthClearValue:1}});
   let triangles=0;
   for(const m of [...opaque,...transparent]){
    const o=objects.get(m)||prepare(m),g=m.geometry,a=g.attributes;
@@ -339,12 +356,23 @@ async function nativeRoom(v,device,pc){
    for(const pipe of m.material.transparent?glassPipes:opaquePipes){
     pass.setPipeline(pipe);
     const level=m.material.map?.anisotropy||1;
-    if(!o.groups.has(pipe))o.groups.set(pipe,group(pipe,[o.uniform,o.attr,o.pose,null,posed,topology,rows,o.map,sampler(level)]));
+    if(!o.groups.has(pipe))o.groups.set(pipe,group(pipe,[o.uniform,o.attr,o.pose,null,posed,topology,rows,o.map,sampler(level),null,null,null,null,...studioMaps,repeat]));
     pass.setBindGroup(0,o.groups.get(pipe));
     pass.drawIndexed(g.index.count);triangles+=g.index.count/3
    }
   }
   pass.end();
+  if(hdr){
+   const now=performance.now(),dt=now-previousDraw;
+   if(dt>2&&dt<100)frameMs+=.09*(dt-frameMs);
+   previousDraw=now;
+   const projection=camera.projectionMatrix.elements;
+   const samples=frameMs>22?4:frameMs>14?6:10;
+   screenData.set([projection[10],projection[14],samples,H*projection[5]*.006]);
+   queue.writeBuffer(screen,0,screenData);
+   const postPass=cmd.beginRenderPass({colorAttachments:[{view:output.createView(),loadOp:'clear',storeOp:'store'}]});
+   postPass.setPipeline(finish);postPass.setBindGroup(0,postGroup);postPass.draw(3);postPass.end()
+  }
   queue.submit([cmd.finish()]);
   if(canvas.hidden){canvas.hidden=false;view.style.opacity='0'}
   api.triangles=triangles;api.output=output;

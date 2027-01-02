@@ -39,11 +39,11 @@ async function startFitting(){
   window.tieRoom=tieWorkshop(v,fittings,cage,model);
   mountControls(v,window.salonApp,model);
   const flags=new URLSearchParams(location.search);
-  if(flags.has('webgpu')&&navigator.gpu){
+  if((flags.has('webgpu')||flags.has('studio'))&&navigator.gpu){
     try{
       const adapter=await navigator.gpu.requestAdapter();
       if(adapter&&!adapter.info?.isFallbackAdapter){
-        await loadOptional('native');
+        await Promise.all(['native','studio'].map(loadOptional));
         const device=await adapter.requestDevice();
         v.S.native=await nativeRoom(v,device,model.pc);
       }
