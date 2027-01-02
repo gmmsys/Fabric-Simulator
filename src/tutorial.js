@@ -98,6 +98,10 @@ function mountControls(v,{frame,orient},{tones,setTone}){
  prefs.append(track,tone);
  summary.append(prefs,make('div','siModel',tr('body')));
  by('siIdle').onchange=e=>window.fabricMotion.pause(!e.target.checked);
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+  by('siIdle').checked=false;
+  window.fabricMotion.pause(true);
+ }
  follow.checked=false;
  const lesson=make('div','siLesson','<div><span id="siStep"></span><strong id="siTask"></strong>'+mouse('left')+'</div><p id="siHow"></p>');
  lesson.hidden=true;
