@@ -39,13 +39,22 @@ async function startFitting(){
   window.tieRoom=tieWorkshop(v,fittings,cage,model);
   mountControls(v,window.salonApp,model);
   const flags=new URLSearchParams(location.search);
-  if((flags.has('webgpu')||flags.has('studio'))&&navigator.gpu){
+  const renderGPU=flags.has('webgpu')||flags.has('studio');
+  if((renderGPU||flags.has('gpuContacts'))&&navigator.gpu){
     try{
       const adapter=await navigator.gpu.requestAdapter();
       if(adapter&&!adapter.info?.isFallbackAdapter){
-        await Promise.all(['native','studio'].map(loadOptional));
         const device=await adapter.requestDevice();
-        v.S.native=await nativeRoom(v,device,model.pc);
+        if(flags.has('gpuContacts')){
+          try{
+            await loadOptional('contacts');
+            v.S.contacts=await contactSolver(device)
+          }catch(error){console.warn('Using CPU contacts',error)}
+        }
+        if(renderGPU){
+          await Promise.all(['native','studio'].map(loadOptional));
+          v.S.native=await nativeRoom(v,device,model.pc)
+        }
       }
     }catch(error){console.warn('Using WebGL',error)}
   }

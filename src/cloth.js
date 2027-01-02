@@ -2487,7 +2487,22 @@ pub unsafe extern "C" fn skin(x: *mut f32, rest: *const f32, fit: *const f32,
     if(!hits||(rep>=5&&!loaded))break
    }
   }
+  let contacts=null,pending=null,retired=false;
   function simulate(dt){
+   if(pending||retired)return;
+   const task=advancePanel(dt);
+   const first=task.next();
+   if(first.done)return;
+   async function resume(result){
+    while(!result.done){
+     const solved=await result.value;
+     if(retired)return;
+     result=task.next(solved)
+    }
+   }
+   pending=resume(first).finally(()=>{pending=null})
+  }
+  function* advancePanel(dt){
    if(!seamsOut.size)return;
    if(drop&&!standingDrop()){inv.fill(1);drop=null}
    field.update();
@@ -2500,6 +2515,10 @@ pub unsafe extern "C" fn skin(x: *mut f32, rest: *const f32, fit: *const f32,
     if(!touches)return;
     if(drop){drop.bedLoad=drop.samples=drop.still=0;drop.probe.set(pos)}
     old.set(pos);idle=0;resting=false
+   }
+   const gpu=V.S.contacts;
+   if(drop&&gpu&&!gpu.stats.disabled&&!contacts){
+    try{contacts=gpu.panel(N,rest,labels,top)}catch(error){gpu.disable(error)}
    }
    reference();
    pool+=Math.min(.10,dt);
@@ -2547,7 +2566,10 @@ pub unsafe extern "C" fn skin(x: *mut f32, rest: *const f32, fit: *const f32,
     }
     for(let r=0;r<6;r++){
      if(all&&r===2){keepCurvature();if(top){cupMemory();drop?.limitCurl()}else drop?.resistRoll()}
-     if(all&&r===4&&fall>.10)separate();
+     if(all&&r===4&&fall>.10){
+      const solved=drop&&contacts&&!gpu.stats.disabled&&(yield contacts.solve(true,pos,old,drop,ground,fld));
+      if(!solved)separate()
+     }
      solve(bend,drop?drop.bendK:all?.17:.23,r&1);solve(edge,drop?.81:.91,!(r&1));
      if(drop&&r===5){
       // Limit warp stretch after folding. Leave compression free to buckle.
@@ -2567,7 +2589,10 @@ pub unsafe extern "C" fn skin(x: *mut f32, rest: *const f32, fit: *const f32,
     }
     finishContact();
     if(drop){
-     trimStrain();settleFloor();
+     trimStrain();
+     const floor=ground+(top?.0057:.0063)+.0025;
+     const near=contacts&&!gpu.stats.disabled&&pos.some((x,i)=>i%3===1&&x<=floor);
+     if(!near||!(yield contacts.solve(false,pos,old,drop,ground,fld)))settleFloor();
      // A landed cup can still rock on a rim. Account for mutual friction
      // only after the free ends and the second cup approach the floor.
      dampFolds(tick)
@@ -2593,6 +2618,7 @@ pub unsafe extern "C" fn skin(x: *mut f32, rest: *const f32, fit: *const f32,
    if(resting){kernel=null;for(const e of cloth)e.map=null}
   }
   function restore(){
+   retired=true;contacts?.dispose();
    for(const e of cloth){
     if(e.index){e.data.g.index.array.set(e.index);e.data.g.index.needsUpdate=true;e.index=null}
     for(const [a,b]of e.info.ranges)e.data.X.fill(0,a*4,b*4);
@@ -2602,7 +2628,7 @@ pub unsafe extern "C" fn skin(x: *mut f32, rest: *const f32, fit: *const f32,
    for(const t of ribbons)t.reset();
    drop=null;stackAmt=0;seamsOut.clear();age=spent=fall=pool=idle=0;resting=all=false;frame.set(firstFrame)
   }
-  return {pattern,seams,cloth,pos,rest,inv,bias,labels,ref,pinAt,ribbonExit,onFold,unlock,simulate,restore,seamsOut,get dropInfo(){return drop?{name:drop.name,gsm:drop.gsm,grams:drop.grams,areaCm2:drop.areaCm2}:null},get fallMaterial(){return drop},get released(){return all},get restOnFloor(){return resting},get age(){return age},get fallTime(){return fall}}
+  return {get pending(){return pending},pattern,seams,cloth,pos,rest,inv,bias,labels,ref,pinAt,ribbonExit,onFold,unlock,simulate,restore,seamsOut,get dropInfo(){return drop?{name:drop.name,gsm:drop.gsm,grams:drop.grams,areaCm2:drop.areaCm2}:null},get fallMaterial(){return drop},get released(){return all},get restOnFloor(){return resting},get age(){return age},get fallTime(){return fall}}
  }
 
  // Ordered rings in each piece are indexed in sewing order. Keep the same
@@ -3603,6 +3629,9 @@ pub unsafe extern "C" fn skin(x: *mut f32, rest: *const f32, fit: *const f32,
   const n=2;
   if(n!==look)selectLook(n);
  }
+ function pendingPanel(){
+  for(const panel of busts.values())if(panel.pending)return panel.pending
+ }
  function tick(dt){
   life+=dt;epoch++;seen.clear();check();
   if(!look||!busy()&&!open){window.fabricMotion.advance(dt,moving);if(!layer.hidden)project();return}
@@ -3664,5 +3693,5 @@ pub unsafe extern "C" fn skin(x: *mut f32, rest: *const f32, fit: *const f32,
   startLesson(){
    undo();topic=work.has('neck')?'neck':choose();focus=null;
    this.faceFront();V.tick(0);describe();project();V.draw()
-  },get items(){return work},get parts(){return busts},get action(){return topic},get open(){return open},get arming(){return cap?.q??null},get status(){return Array.from(moving,([k,v])=>({k,mode:v.mode,sec:v.time,held:v.part?.seamsOut.size??0,free:!!v.part?.released,settled:!!v.part?.restOnFloor&&(!v.part.fallMaterial||v.quiet)}))},get id(){return look},get moving(){return moving},get ground(){return ground},get valid(){return valid},get target(){return targets(true)},get field(){return field},get screen(){return targets(false)},get length(){return flight},get patches(){return patches}}
+  },get pending(){return pendingPanel()},get items(){return work},get parts(){return busts},get action(){return topic},get open(){return open},get arming(){return cap?.q??null},get status(){return Array.from(moving,([k,v])=>({k,mode:v.mode,sec:v.time,held:v.part?.seamsOut.size??0,free:!!v.part?.released,settled:!!v.part?.restOnFloor&&(!v.part.fallMaterial||v.quiet)}))},get id(){return look},get moving(){return moving},get ground(){return ground},get valid(){return valid},get target(){return targets(true)},get field(){return field},get screen(){return targets(false)},get length(){return flight},get patches(){return patches}}
 }

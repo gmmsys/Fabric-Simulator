@@ -77,10 +77,15 @@ function makeViewer(){
     camera.position.setFromSphericalCoords(a.radius+u*(b.radius-a.radius),a.phi+u*(b.phi-a.phi),a.theta+u*turn).add(orbit.target);
     if(f.age===1)flight=null;
   }
+  let backlog=0;
   function tick(dt){
     moveCamera(dt);
     orbit.update(dt);
     clip();
+    if(S.contacts){
+      if(window.tieRoom?.pending){backlog=Math.min(.1,backlog+dt);return}
+      dt=Math.min(.1,dt+backlog);backlog=0
+    }
     const delta=window.stepMotion ? window.stepMotion(dt) : dt;
     elapsed+=delta;
     window.fitTick?.(elapsed,delta);
